@@ -97,14 +97,14 @@ ARG BUILD_NODE_SHA256=6170b2d474e1c626f43cff3adc118df9fe3b573258a4fc3d850c8dbc6b
 ARG PLAYWRIGHT_VERSION=1.64.1
 # renovate: datasource=github-releases depName=firebase/firebase-tools
 ARG FIREBASE_TOOLS_VERSION=16.0.1
-ARG FIREBASE_TOOLS_SHA256=39150511323536d08fa8604c232db10da2b2421ce2c36f3913d5650a6fbe6e58
+ARG FIREBASE_TOOLS_SHA256=78207532fd321d63dece43cb0a226fb21bb507af6981f4d26b58eb1577e0d4cf
 
 USER 0
 
 # A headless JRE for the Firebase emulators.
 # hadolint ignore=DL3008
 RUN apt-get update \
-  && apt-get install -y --no-install-recommends openjdk-21-jre-headless \
+  && apt-get install -y --no-install-recommends openjdk-25-jre-headless \
   && rm -rf /var/lib/apt/lists/*
 
 RUN curl -fsSL -o /tmp/node.tar.xz \
