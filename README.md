@@ -26,7 +26,7 @@ without the layer cache, so it takes Ubuntu's security updates.
 
 - Playwright's system libraries for Chromium. The browser itself comes per job from the checkout's
   Playwright, into `PLAYWRIGHT_BROWSERS_PATH=/cache/ms-playwright`.
-- A headless JRE (OpenJDK 21) for the Firebase emulators.
+- A headless JRE (OpenJDK 25) for the Firebase emulators.
 - The standalone Firebase CLI.
 
 Every download pins a version and checks its sha256. The image holds no secret.
