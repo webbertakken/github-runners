@@ -96,7 +96,7 @@ ARG BUILD_NODE_SHA256=6170b2d474e1c626f43cff3adc118df9fe3b573258a4fc3d850c8dbc6b
 # renovate: datasource=npm depName=playwright
 ARG PLAYWRIGHT_VERSION=1.64.1
 # renovate: datasource=github-releases depName=firebase/firebase-tools
-ARG FIREBASE_TOOLS_VERSION=15.34.1
+ARG FIREBASE_TOOLS_VERSION=16.0.1
 ARG FIREBASE_TOOLS_SHA256=39150511323536d08fa8604c232db10da2b2421ce2c36f3913d5650a6fbe6e58
 
 USER 0
