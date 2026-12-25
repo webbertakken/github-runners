@@ -43,7 +43,8 @@ Everything a job downloads lands on `/cache`, so a runner fetches it once, not p
 | `/cache/ms-playwright`              | Playwright's browsers                      |
 | `/cache/action-archives`            | action archives (below)                    |
 
-It only ever speeds jobs up: deleting it is safe.
+It only ever speeds jobs up: deleting it is safe. Every job of the runner may write to it, and the
+next job runs what lies there: a runner that holds a key takes [the jobs of one ref](#a-runner-for-one-ref).
 
 ### Action archives
 
@@ -97,14 +98,34 @@ to its workflows' pins with a test.
 
 A runner offline for 14 days is removed by GitHub: empty its state folder and register again.
 
+### A runner for one ref
+
+GitHub hands a repository's runner every job that names its labels, whatever the branch: a pushed
+branch brings its own workflows. What such a job leaves in the cache, or changes in the runner's own
+files, is there for the next job. So a runner whose jobs hold keys, one that deploys, works for one
+ref:
+
+```yaml
+RUNNER_ONLY_REF: refs/heads/main
+```
+
+The [job-started hook](image/job-started.sh) then refuses a job of any other ref, and one whose
+workflow file is another ref's, before its first step. It ends the runner's worker, because a failed
+hook alone still lets the steps with `if: always()` run. The job fails with the reason, and the runner
+waits for the next one. Empty the cache once when you give an existing runner its ref.
+
+A workflow of that ref still decides what it checks out: keep other branches' code off this runner's
+label.
+
 ### Settings
 
-| Variable                | Required    | Meaning                                         |
-| ----------------------- | ----------- | ----------------------------------------------- |
-| `RUNNER_REPOSITORY_URL` | yes         | `https://github.com/<owner>/<repo>`             |
-| `RUNNER_NAME`           | yes         | the runner's name in the repository's list      |
-| `RUNNER_LABELS`         | no          | comma-separated, beside `self-hosted,linux,x64` |
-| `RUNNER_TOKEN`          | first start | the registration token                          |
+| Variable                | Required    | Meaning                                            |
+| ----------------------- | ----------- | -------------------------------------------------- |
+| `RUNNER_REPOSITORY_URL` | yes         | `https://github.com/<owner>/<repo>`                |
+| `RUNNER_NAME`           | yes         | the runner's name in the repository's list         |
+| `RUNNER_LABELS`         | no          | comma-separated, beside `self-hosted,linux,x64`    |
+| `RUNNER_ONLY_REF`       | no          | the one ref whose jobs it takes: `refs/heads/main` |
+| `RUNNER_TOKEN`          | first start | the registration token                             |
 
 The entrypoint refuses to start, saying why, when a required setting is missing, a volume is not
 writable by uid 1001, there is neither a registration nor a token, or the state holds a registration
@@ -121,7 +142,8 @@ docker compose pull && docker compose up -d
 ```
 
 The registrations in the state folders are kept. To hold or roll back a version, pin its commit tag
-(`ghcr.io/webbertakken/github-runner:<commit>`) instead of `latest`.
+(`ghcr.io/webbertakken/github-runner:<commit>`) instead of `latest`. A runner that holds a key takes
+the digest too (`:<commit>@sha256:<digest>`), which no later push can move.
 
 ### A new Node major
 
@@ -137,12 +159,13 @@ docker exec <runner> bash -c 'ldconfig -p | grep libatomic.so.1; printenv MISE_D
 ## Develop
 
 ```bash
+bash tests/job-started.sh
 docker buildx build --load --target e2e -t github-runner:try image
 docker run --rm -e RUNNER_REPOSITORY_URL=https://github.com/OWNER/REPO -e RUNNER_NAME=try \
   -v /runner-state -v /cache github-runner:try
 ```
 
-The second command stops with "not registered yet and no RUNNER_TOKEN": the entrypoint works.
+The last command stops with "not registered yet and no RUNNER_TOKEN": the entrypoint works.
 
 ### Publishing the lighter `base` stage
 

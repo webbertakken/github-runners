@@ -13,7 +13,7 @@ FROM ghcr.io/actions/actions-runner:2.338.1@sha256:e275409999c37162649aa050ca573
 
 # renovate: datasource=github-releases depName=cli/cli
 ARG GH_VERSION=2.108.0
-ARG GH_SHA256=62ccf747115ddc61237efffdde66a3c8f70ba249433dc64f70801089b59c59c8
+ARG GH_SHA256=09e70fd99387e52be0194131aafbac111d3404970ccc0a936f77654bba5f691e
 
 # 0 is root; 1001 is the base image's runner user, as which jobs run.
 USER 0
@@ -42,6 +42,7 @@ RUN mkdir -p /runner-state /cache && chown 1001:1001 /runner-state /cache && chm
 COPY --chmod=755 entrypoint.sh /usr/local/bin/github-runner-entrypoint
 COPY --chmod=755 action-archives.sh /usr/local/bin/github-runner-action-archives
 COPY --chmod=755 keep-action-archives.sh /usr/local/bin/github-runner-keep-action-archives.sh
+COPY --chmod=755 job-started.sh /usr/local/bin/github-runner-job-started.sh
 
 # The archives of the generic actions most workflows pin (actions.txt), so "Set up job" downloads none
 # from codeload.github.com, which answers a busy address HTTP 429. A repository's own actions come
@@ -69,16 +70,19 @@ ENV MISE_DATA_DIR=/cache/mise \
     YARN_CACHE_FOLDER=/cache/yarn \
     YARN_GLOBAL_FOLDER=/cache/yarn-global \
     ACTIONS_RUNNER_ACTION_ARCHIVE_CACHE=/cache/action-archives \
+    ACTIONS_RUNNER_HOOK_JOB_STARTED=/usr/local/bin/github-runner-job-started.sh \
     ACTIONS_RUNNER_HOOK_JOB_COMPLETED=/usr/local/bin/github-runner-keep-action-archives.sh \
     ACTION_ARCHIVES=/etc/github-runner/actions.txt \
     RUNNER_STATE=/runner-state
 
-# The runner runs a job hook only by its extension (.sh, .ps1 or .js); any other name fails
-# "Complete runner" and with it every job. Refuse such an image here, before it is published.
-RUN case "$ACTIONS_RUNNER_HOOK_JOB_COMPLETED" in \
-      *.sh | *.ps1 | *.js) test -x "$ACTIONS_RUNNER_HOOK_JOB_COMPLETED" ;; \
-      *) echo "job hook $ACTIONS_RUNNER_HOOK_JOB_COMPLETED needs a .sh, .ps1 or .js name" >&2; exit 1 ;; \
-    esac
+# The runner runs a job hook only by its extension (.sh, .ps1 or .js); any other name fails the hook's
+# step and with it every job. Refuse such an image here, before it is published.
+RUN for hook in "$ACTIONS_RUNNER_HOOK_JOB_STARTED" "$ACTIONS_RUNNER_HOOK_JOB_COMPLETED"; do \
+      case "$hook" in \
+        *.sh | *.ps1 | *.js) test -x "$hook" ;; \
+        *) echo "job hook $hook needs a .sh, .ps1 or .js name" >&2; exit 1 ;; \
+      esac; \
+    done
 
 USER 1001
 WORKDIR /home/runner
@@ -91,7 +95,7 @@ SHELL ["/bin/bash", "-euo", "pipefail", "-c"]
 # Only to install Chromium's system libraries at build time (`playwright install-deps`); removed after.
 # renovate: datasource=node-version depName=node
 ARG BUILD_NODE_VERSION=26.15.1
-ARG BUILD_NODE_SHA256=6170b2d474e1c626f43cff3adc118df9fe3b573258a4fc3d850c8dbc6b079bbd
+ARG BUILD_NODE_SHA256=382e7f8a496c242fcfa2063d23d7904cb5b0629a6cb059e26548f047511e41ae
 # A newer Playwright that needs other system libraries means a new image with this raised.
 # renovate: datasource=npm depName=playwright
 ARG PLAYWRIGHT_VERSION=1.66.1

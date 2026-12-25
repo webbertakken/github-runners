@@ -46,6 +46,8 @@ services:
       # Beside self-hosted,linux,x64. Workflows pick runners by label, so runners that must never
       # wait on each other (a deploy behind a suite) get labels of their own.
       RUNNER_LABELS: e2e
+      # A runner whose jobs hold keys takes the jobs of one ref (README.md, "A runner for one ref").
+      # RUNNER_ONLY_REF: refs/heads/main
     volumes:
       # The registration: the runner restarts without a token. Owned by uid 1001.
       - /srv/OWNER-REPO-runner-1/state:/runner-state
