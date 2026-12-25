@@ -13,7 +13,7 @@ FROM ghcr.io/actions/actions-runner:2.338.1@sha256:e275409999c37162649aa050ca573
 
 # renovate: datasource=github-releases depName=cli/cli
 ARG GH_VERSION=2.108.0
-ARG GH_SHA256=62ccf747115ddc61237efffdde66a3c8f70ba249433dc64f70801089b59c59c8
+ARG GH_SHA256=09e70fd99387e52be0194131aafbac111d3404970ccc0a936f77654bba5f691e
 
 # 0 is root; 1001 is the base image's runner user, as which jobs run.
 USER 0
@@ -95,7 +95,7 @@ SHELL ["/bin/bash", "-euo", "pipefail", "-c"]
 # Only to install Chromium's system libraries at build time (`playwright install-deps`); removed after.
 # renovate: datasource=node-version depName=node
 ARG BUILD_NODE_VERSION=26.15.1
-ARG BUILD_NODE_SHA256=6170b2d474e1c626f43cff3adc118df9fe3b573258a4fc3d850c8dbc6b079bbd
+ARG BUILD_NODE_SHA256=382e7f8a496c242fcfa2063d23d7904cb5b0629a6cb059e26548f047511e41ae
 # A newer Playwright that needs other system libraries means a new image with this raised.
 # renovate: datasource=npm depName=playwright
 ARG PLAYWRIGHT_VERSION=1.66.1
